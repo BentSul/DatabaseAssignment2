@@ -1,0 +1,190 @@
+Emmanuel Odoom
+35682028
+Database Assignment
+
+
+MariaDB [(none)]> create database Company;
+Query OK, 1 row affected (0.001 sec)
+
+
+create table Department(
+    -> deptNo VARCHAR(10) PRIMARY KEY NOT NULL,
+    -> deptName VARCHAR(50),
+    -> mgrEmpNo VARCHAR(50) NOT NULL);
+
+Query OK, 0 rows affected (0.018 sec)
+
+create table Employee(
+    -> empNo VARCHAR(10) PRIMARY KEY NOT NULL,
+    -> fName VARCHAR(50) NOT NULL,
+    -> lName VARCHAR(50) NOT NULL, 
+    -> address VARCHAR(100),
+    -> DOB DATE, 
+    -> sex CHAR(1) check(UPPER(sex) in ('M','F')),
+    -> position VARCHAR(50) check(position in ('Manager', 'Team Leader', 'Analyst', 'Software Developer')),
+    -> deptNo VARCHAR(100) NOT NULL,
+    -> FOREIGN KEY deptNo REFERENCES Department(deptNo));
+
+Query OK, 0 rows affected (0.021 sec)
+
+
+alter table Department add FOREIGN KEY (mgrEmpNo) REFERENCES Employee(empNo);
+
+Query OK, 0 rows affected (0.054 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+
+
+create table Project(
+    -> projNo VARCHAR(100) PRIMARY KEY NOT NULL, 
+    -> projName VARCHAR(100) NOT NULL,
+    -> deptNo VARCHAR(10) NOT NULL,
+    -> FOREIGN KEY (deptNo) REFERENCES Department(deptNo));
+
+Query OK, 0 rows affected (0.017 sec)
+
+create table WorksOn(
+    -> empNo VARCHAR(10) NOT NULL,
+    -> FOREIGN KEY (empNo) REFERENCES Employee(empNo),
+    -> projNo VARCHAR(100) NOT NULL,
+    -> FOREIGN KEY (projNo) REFERENCES Project(projNo),
+    -> dateWorked DATE,
+    -> PRIMARY KEY(empNo, projNo, dateWorked),
+    -> hoursWorked INT NOT NULL check(hoursWorked BETWEEN 0 AND 40));
+
+Query OK, 0 rows affected (0.026 sec)
+
+
+
+ INSERT INTO Department (deptNo, deptName, mgrEmpNo) VALUES
+    -> ('D001', 'IT', 'E001'),
+    -> ('D002', 'Planning', 'E003'),
+    -> ('D003', 'HR', 'E005');
+Query OK, 3 rows affected (0.005 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+
+INSERT INTO Employee (empNo, fName, lName, address, DOB, sex, position, deptNo) VALUES
+    -> ('E001', 'James', 'Owusu', '12 Accra Road', '1985-03-14', 'M', 'Manager', 'D001'),
+    -> ('E002', 'Ama', 'Mensah', '5 Tema Lane', '1990-07-22', 'F', 'Analyst', 'D001'),
+    -> ('E003', 'Kofi', 'Asante', '8 Kumasi Ave', '1982-11-05', 'M', 'Manager', 'D002'),
+    -> ('E004', 'Efua', 'Darko', '3 Cape Coast St', '1995-01-30', 'F', 'Team Leader', 'D002'),
+    -> ('E005', 'Kwame', 'Boateng', '21 Takoradi Rd', '1988-06-18', 'M', 'Manager', 'D003'),
+    -> ('E006', 'Abena', 'Frimpong', '9 Ho Street', '1993-09-11', 'F', 'Software Developer', 'D003');
+Query OK, 6 rows affected (0.009 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+
+INSERT INTO Project (projNo, projName, deptNo) VALUES
+    -> ('P001', 'Network Overhaul', 'D001'),
+    -> ('P002', 'City Master Plan', 'D002'),
+    -> ('P003', 'Staff Welfare System', 'D003');
+Query OK, 3 rows affected (0.004 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+
+INSERT INTO WorksOn (empNo, projNo, dateWorked, hoursWorked) VALUES
+    -> ('E001', 'P001', '2026-06-01', 8),
+    -> ('E002', 'P001', '2026-06-01', 6),
+    -> ('E003', 'P002', '2026-06-02', 7),
+    -> ('E004', 'P002', '2026-06-02', 5),
+    -> ('E005', 'P003', '2026-06-03', 4),
+    -> ('E006', 'P003', '2026-06-03', 8),
+    -> ('E001', 'P002', '2026-06-04', 3),
+    -> ('E002', 'P003', '2026-06-05', 6);
+Query OK, 8 rows affected (0.005 sec)
+Records: 8  Duplicates: 0  Warnings: 0
+
+
+7.25
+create view female_managers as   select p.projNo, p.projName from Project p join Department d on p.deptNo = d.deptNo join Employee e on d.mgrEmpNo =
+e.empNo where e.sex = 'F' order by p.projNo;
+Query OK, 0 rows affected (0.010 sec)
+
+
+select * from female_managers;
++--------+------------------+
+| projNo | projName         |
++--------+------------------+
+| P002   | City Master Plan |
++--------+------------------+
+1 row in set (0.002 sec)
+
+
+7.26
+CREATE VIEW EmpProjectHours AS
+    -> SELECT e.empNo, e.fName, e.lName, p.projName, w.hoursWorked
+    -> FROM Employee e
+    -> JOIN WorksOn w ON e.empNo = w.empNo
+    -> JOIN Project p ON w.projNo = p.projNo;
+Query OK, 0 rows affected (0.004 sec)
+
+MariaDB [Company]> select * from EmpProjectHours;
++-------+-------+----------+----------------------+-------------+
+| empNo | fName | lName    | projName             | hoursWorked |
++-------+-------+----------+----------------------+-------------+
+| E001  | James | Owusu    | Network Overhaul     |           8 |
+| E002  | Ama   | Mensah   | Network Overhaul     |           6 |
+| E001  | James | Owusu    | City Master Plan     |           3 |
+| E003  | Kofi  | Asante   | City Master Plan     |           7 |
+| E004  | Efua  | Darko    | City Master Plan     |           5 |
+| E002  | Ama   | Mensah   | Staff Welfare System |           6 |
+| E005  | Kwame | Boateng  | Staff Welfare System |           4 |
+| E006  | Abena | Frimpong | Staff Welfare System |           8 |
++-------+-------+----------+----------------------+-------------+
+8 rows in set (0.003 sec)
+
+7.27
+a. Returns all the data from the EmpProject view.
+b. Returns all projNo from the EmpProject view that has the 'SCCS' entry
+c. Returns the number of projects Employee 1 works on.
+d. Returns each Employee's Employee number and how many hours they have worked
+
+SELECT projNo FROM EmpProject WHERE projNo = 'SCCS';
+Empty set (0.001 sec)
+
+
+
+
+General
+
+MariaDB [Company]> CREATE TABLE Part(
+    ->     partNo VARCHAR(10) NOT NULL,
+    ->     contract VARCHAR(10) NOT NULL,
+    ->     partCost DECIMAL(10,2),
+    ->     PRIMARY KEY(partNo, contract)
+    -> );
+Query OK, 0 rows affected (0.010 sec)
+
+MariaDB [Company]> INSERT INTO Part (partNo, contract, partCost) VALUES
+    -> ('PT001', 'C001', 1500.00),
+    -> ('PT002', 'C001', 800.00),
+    -> ('PT003', 'C002', 2000.00),
+    -> ('PT001', 'C002', 950.00),
+    -> ('PT004', 'C003', 1200.00),
+    -> ('PT005', 'C003', 500.00),
+    -> ('PT003', 'C003', 1800.00);
+Query OK, 7 rows affected (0.009 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+MariaDB [Company]> CREATE VIEW ExpensiveParts(partNo)
+    -> AS SELECT DISTINCT partNo
+    -> FROM Part
+    -> WHERE partCost > 1000;
+Query OK, 0 rows affected (0.006 sec)
+
+MariaDB [Company]> select * from ExpensiveParts;
++--------+
+| partNo |
++--------+
+| PT001  |
+| PT003  |
+| PT004  |
++--------+
+3 rows in set (0.002 sec)
+
+
+To maintain this as a materialized view, the table will have to be refreshed whenever the Part table is updated.
+
+The materialized view can be maintained without accessing Part when a new part is inserted with partCost > 1000, when a part is deleted, or when partCost changes but remains above £1000.
+
